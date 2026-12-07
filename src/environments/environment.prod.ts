@@ -1,5 +1,7 @@
 export const environment = {
   production: true,
-  apiQDC:"https://api.qurancdn.com/api/qdc",
-  apiV4: "https://api.quran.com/api/v4/quran"
+  apiQDC: 'https://api.qurancdn.com/api/qdc',
+  apiQuran: 'https://api.quran.com/api/v4',
+  audioHost: 'https://verses.quran.com',
+  defaultReciterId: 7,
 };

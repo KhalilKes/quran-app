@@ -1,33 +1,56 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
-import { environment } from 'src/environments/environment';
+import { Injectable, inject } from '@angular/core';
+import { Observable, map } from 'rxjs';
+import { environment } from '../environments/environment';
 
-@Injectable({
-  providedIn: 'root'
-})
+export interface Chapter {
+  id: number;
+  name_arabic: string;
+  name_simple: string;
+  verses_count: number;
+}
+
+export interface VerseWithAudio {
+  number: number;
+  text: string;
+  audioUrl: string;
+}
+
+interface VersesWithAudioResponse {
+  verses: Array<{
+    verse_number: number;
+    text_uthmani: string;
+    audio: { url: string };
+  }>;
+}
+
+@Injectable({ providedIn: 'root' })
 export class BackendService {
+  private readonly http = inject(HttpClient);
 
-  apiURL = environment.apiQDC;
-  apiV4 = environment.apiV4;
-
-  constructor(private _http:HttpClient) { }
-
-  getAllChapters():Observable<any> {
-    return this._http.get(`${this.apiURL}/chapters`);
+  getAllChapters(): Observable<{ chapters: Chapter[] }> {
+    return this.http.get<{ chapters: Chapter[] }>(`${environment.apiQDC}/chapters`);
   }
 
-  getChapterByID(id:number):Observable<any> {
-    return this._http.get(`${this.apiURL}/chapters/${id}`);
-  }
-  
-  getVersesByChapter(chapterNumber:number):Observable<any> {
-    return this._http.get(`${this.apiV4}/verses/uthmani?chapter_number=${chapterNumber}`);
+  getChapterByID(id: number): Observable<{ chapter: Chapter }> {
+    return this.http.get<{ chapter: Chapter }>(`${environment.apiQDC}/chapters/${id}`);
   }
 
-  getVersesByPageAndAyat(page:number, from:number, to:number):Observable<any> {
-    return this._http.get(`${this.apiURL}/verses/by_page/${page}?words=true&filter_page_words=true&from=112%3A${from}&to=112%3A${to}`);
+  getVersesWithAudio(
+    chapterId: number,
+    reciterId: number = environment.defaultReciterId,
+  ): Observable<VerseWithAudio[]> {
+    const url =
+      `${environment.apiQuran}/verses/by_chapter/${chapterId}` +
+      `?audio=${reciterId}&fields=text_uthmani&per_page=300&words=false`;
+    return this.http.get<VersesWithAudioResponse>(url).pipe(
+      map(r =>
+        r.verses.map(v => ({
+          number: v.verse_number,
+          text: v.text_uthmani,
+          audioUrl: `${environment.audioHost}/${v.audio.url}`,
+        })),
+      ),
+    );
   }
-  
-  
 }

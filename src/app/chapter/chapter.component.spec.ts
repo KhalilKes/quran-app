@@ -1,23 +1,20 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
 import { ChapterComponent } from './chapter.component';
 
 describe('ChapterComponent', () => {
-  let component: ChapterComponent;
-  let fixture: ComponentFixture<ChapterComponent>;
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      declarations: [ ChapterComponent ]
-    })
-    .compileComponents();
-
-    fixture = TestBed.createComponent(ChapterComponent);
-    component = fixture.componentInstance;
-    fixture.detectChanges();
-  });
+  beforeEach(() =>
+    TestBed.configureTestingModule({
+      imports: [ChapterComponent],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    }),
+  );
 
   it('should create', () => {
-    expect(component).toBeTruthy();
+    const fixture = TestBed.createComponent(ChapterComponent);
+    fixture.componentRef.setInput('id', 1);
+    expect(fixture.componentInstance).toBeTruthy();
   });
 });

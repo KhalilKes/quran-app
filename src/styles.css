@@ -1,0 +1,223 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #3B9B6E;
+  --color-brand-soft: #e8f4ee;
+  --color-brand-dark: #2a7752;
+  --color-muted: #B5C2CD;
+  --font-amiri: "Amiri", serif;
+}
+
+@font-face {
+  font-family: "Amiri";
+  src: url("/assets/font/Amiri-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Amiri";
+  src: url("/assets/font/Amiri-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: #fafbfc;
+  color: #1f2a37;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior-y: none;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---- Safe-area utilities (iOS notch / home indicator) ---- */
+
+@utility safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+@utility safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@utility pt-header {
+  padding-top: calc(5.5rem + env(safe-area-inset-top, 0px));
+}
+@utility pt-header-tall {
+  padding-top: calc(8.5rem + env(safe-area-inset-top, 0px));
+}
+@utility pb-footer {
+  padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+}
+@utility pb-sheet {
+  padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* ---- Duolingo-style 3D buttons ---- */
+
+.btn-pop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 1rem;
+  padding: 0.75rem 1.25rem;
+  font-weight: 700;
+  color: white;
+  text-align: center;
+  transition: transform 80ms ease-out, box-shadow 80ms ease-out, background 120ms ease-out;
+  user-select: none;
+  touch-action: manipulation;
+  --btn-shadow: #94a3b8;
+  box-shadow: 0 4px 0 0 var(--btn-shadow);
+}
+
+.btn-pop:not(:disabled):active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 0 var(--btn-shadow);
+}
+
+.btn-pop:disabled {
+  background: #e2e8f0;
+  color: #94a3b8;
+  --btn-shadow: #cbd5e1;
+  cursor: not-allowed;
+}
+
+.btn-brand {
+  background: #3B9B6E;
+  --btn-shadow: #2a7752;
+}
+.btn-brand:not(:disabled):hover {
+  background: #44a97a;
+}
+
+.btn-success {
+  background: #58CC02;
+  --btn-shadow: #46a000;
+}
+.btn-success:not(:disabled):hover {
+  background: #63dc0a;
+}
+
+.btn-failure {
+  background: #FF4B4B;
+  --btn-shadow: #c23636;
+}
+.btn-failure:not(:disabled):hover {
+  background: #ff6161;
+}
+
+.btn-neutral {
+  background: white;
+  color: #475569;
+  --btn-shadow: #e2e8f0;
+  border: 2px solid #e2e8f0;
+}
+.btn-neutral:not(:disabled):hover {
+  background: #f8fafc;
+}
+
+/* ---- Pool chip ---- */
+
+.chip-pool {
+  background: white;
+  color: #1e293b;
+  border: 2px solid #e2e8f0;
+  box-shadow: 0 3px 0 0 #e2e8f0;
+  padding: 0.75rem 0.875rem;
+  border-radius: 1rem;
+  font-family: var(--font-amiri);
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.6;
+  text-align: center;
+  overflow-wrap: anywhere;
+  transition: transform 80ms ease-out, box-shadow 80ms ease-out, border-color 120ms ease-out;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+}
+@media (min-width: 640px) {
+  .chip-pool {
+    padding: 0.875rem 1rem;
+    font-size: 1.125rem;
+  }
+}
+.chip-pool:hover {
+  border-color: #3B9B6E;
+  color: #3B9B6E;
+}
+.chip-pool:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 #e2e8f0;
+}
+
+/* ---- Preset chip (setup page) ---- */
+
+.chip-preset {
+  background: #f1f5f9;
+  color: #475569;
+  border-radius: 9999px;
+  padding: 0.5rem 1rem;
+  font-weight: 700;
+  font-size: 0.875rem;
+  transition: background 120ms ease-out, transform 80ms ease-out;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+}
+.chip-preset:hover {
+  background: #e2e8f0;
+}
+.chip-preset:active {
+  transform: translateY(1px);
+}
+
+/* ---- Filter chip (home page) ---- */
+
+.chip-filter {
+  background: #f1f5f9;
+  color: #64748b;
+  border-radius: 9999px;
+  padding: 0.375rem 1rem;
+  font-weight: 700;
+  font-size: 0.875rem;
+  transition: background 120ms ease-out, color 120ms ease-out;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+}
+.chip-filter:hover {
+  background: #e2e8f0;
+}
+.chip-filter--active {
+  background: #3B9B6E;
+  color: white;
+}
+.chip-filter--active:hover {
+  background: #3B9B6E;
+}
+
+/* ---- Slide-up bottom sheet animation ---- */
+
+@keyframes slideup {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+.animate-slideup {
+  animation: slideup 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+input::placeholder {
+  text-align: center;
+}

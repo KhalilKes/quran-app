@@ -1,35 +1,83 @@
-<nb-layout>
-    <nb-layout-header fixed>
-        <div class="container">
-            <div class="d-flex flex-row ">
-                <input class="m-2" type="text" fullWidth nbInput disabled placeholder="البحث">
-                <button nbTooltip="استمع للقرآن" nbTooltipPlacement="bottom" nbButton size="large" status="primary"><nb-icon icon="headphones-outline"></nb-icon></button>
-            </div>
-        </div>
-    </nb-layout-header>
-    <nb-layout-column>
-        <div class="container">
-            <h2 class="m-5 d-flex justify-content-center align-items-center">لعبة حفظ القرآن ،اختر سورة و ابدأ تركيبها الآن </h2>
-            <div class="row flex-row-reverse">
-              <div class="col-sm-12 col-md-4" *ngFor="let chapter of chapters">
-                <nb-card>
-                    <nb-card-body>
-                        <nb-tag status="primary" appearance="outline" [text]="chapter.id" ></nb-tag>
-                        <div class="surah-name"> <a class="nolink-style" [routerLink]="['/chapter', chapter.id]">{{chapter.name_arabic}}</a></div>
-                        <div class="surah-name-en"> {{chapter.name_simple}} </div>
-                        <div class="img-container">
-                            <img src="assets/images/star.svg" alt="star-icon" />
-                            <div class="number-of-ayat"> {{chapter.verses_count}} </div>
-                        </div>   
-                    </nb-card-body>
-                </nb-card>
-              </div>
-            </div>
+<header class="fixed inset-x-0 top-0 z-10 border-b border-slate-200 bg-white/95 backdrop-blur safe-top">
+  <div class="mx-auto max-w-5xl px-4 py-3">
+    <div class="flex items-center gap-2">
+      <div class="relative flex-1">
+        <svg
+          class="absolute inset-y-0 start-3 my-auto h-5 w-5 text-slate-400"
+          viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+        >
+          <circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" />
+        </svg>
+        <input
+          type="search"
+          [value]="search()"
+          (input)="onSearchInput($event)"
+          placeholder="ابحث عن سورة..."
+          class="h-11 w-full rounded-full border-2 border-slate-200 bg-slate-50 ps-10 pe-4 text-center outline-none transition focus:border-brand focus:bg-white"
+        />
+      </div>
+    </div>
+
+    <div class="mt-3 flex flex-wrap gap-2">
+      <button type="button" (click)="setFilter('all')"
+              [class.chip-filter--active]="filter() === 'all'" class="chip-filter">
+        الكل
+      </button>
+      <button type="button" (click)="setFilter('short')"
+              [class.chip-filter--active]="filter() === 'short'" class="chip-filter">
+        قصيرة
+      </button>
+      <button type="button" (click)="setFilter('medium')"
+              [class.chip-filter--active]="filter() === 'medium'" class="chip-filter">
+        متوسطة
+      </button>
+      <button type="button" (click)="setFilter('long')"
+              [class.chip-filter--active]="filter() === 'long'" class="chip-filter">
+        طويلة
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="mx-auto max-w-5xl px-4 pt-header-tall pb-footer">
+  <h2 class="mb-6 text-center font-amiri text-xl text-slate-700 sm:mb-8 sm:text-2xl">
+    اختر سورة و ابدأ تركيبها الآن
+  </h2>
+
+  <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" dir="rtl">
+    @for (chapter of filteredChapters(); track chapter.id) {
+      <a
+        [routerLink]="['/chapter', chapter.id]"
+        class="group block overflow-hidden rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-brand hover:shadow-md"
+      >
+        <div class="flex items-start justify-between">
+          <span class="inline-flex h-9 min-w-9 items-center justify-center rounded-full border-2 border-brand px-2 text-sm font-bold text-brand">
+            {{ chapter.id }}
+          </span>
+          <div class="relative">
+            <img src="assets/images/star.svg" alt="" class="w-14" />
+            <span class="absolute inset-0 flex items-center justify-center text-sm font-bold text-brand">
+              {{ chapter.verses_count }}
+            </span>
           </div>
-    </nb-layout-column>
-    <nb-layout-footer>
-        <div class="duaa-text">
-            v0.1.4 ❤️ اللهم اجعل القرآن الكريم ربيع قلوبنا 
         </div>
-    </nb-layout-footer>
-</nb-layout>
+        <div class="mt-3 text-right font-amiri text-3xl font-bold text-brand">
+          {{ chapter.name_arabic }}
+        </div>
+        <div class="mt-1 text-right text-xs font-bold uppercase tracking-wide text-muted">
+          {{ chapter.name_simple }}
+        </div>
+      </a>
+    } @empty {
+      @if (chapters().length === 0) {
+        <p class="col-span-full py-16 text-center text-slate-400">جارٍ التحميل...</p>
+      } @else {
+        <p class="col-span-full py-16 text-center text-slate-400">لا توجد نتائج مطابقة</p>
+      }
+    }
+  </div>
+</main>
+
+<footer class="fixed inset-x-0 bottom-0 z-10 border-t border-slate-200 bg-white/95 py-3 text-center font-amiri text-base text-slate-600 backdrop-blur safe-bottom sm:text-lg">
+  v0.3.0 ❤️ اللهم اجعل القرآن ربيع قلوبنا
+</footer>
