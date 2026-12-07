@@ -22,6 +22,12 @@ export interface UthmaniVerse {
   text: string;
 }
 
+export interface AyahAudio {
+  chapterId: number;
+  verseNumber: number;
+  url: string;
+}
+
 interface VersesWithAudioResponse {
   verses: Array<{
     verse_number: number;
@@ -34,12 +40,17 @@ interface UthmaniAllResponse {
   verses: Array<{ verse_key: string; text_uthmani: string }>;
 }
 
+interface AudioFilesResponse {
+  audio_files: Array<{ verse_key: string; url: string }>;
+}
+
 @Injectable({ providedIn: 'root' })
 export class BackendService {
   private readonly http = inject(HttpClient);
 
   private chapters$?: Observable<{ chapters: Chapter[] }>;
   private allUthmani$?: Observable<UthmaniVerse[]>;
+  private allAudio$ = new Map<number, Observable<AyahAudio[]>>();
 
   getAllChapters(): Observable<{ chapters: Chapter[] }> {
     if (!this.chapters$) {
@@ -70,6 +81,28 @@ export class BackendService {
         })),
       ),
     );
+  }
+
+  getAllAudio(reciterId: number = environment.defaultReciterId): Observable<AyahAudio[]> {
+    const cached = this.allAudio$.get(reciterId);
+    if (cached) return cached;
+    const obs = this.http
+      .get<AudioFilesResponse>(`${environment.apiQuran}/quran/recitations/${reciterId}`)
+      .pipe(
+        map(r =>
+          r.audio_files.map(a => {
+            const [ch, vn] = a.verse_key.split(':');
+            return {
+              chapterId: +ch,
+              verseNumber: +vn,
+              url: `${environment.audioHost}/${a.url}`,
+            };
+          }),
+        ),
+        shareReplay({ bufferSize: 1, refCount: false }),
+      );
+    this.allAudio$.set(reciterId, obs);
+    return obs;
   }
 
   getAllUthmani(): Observable<UthmaniVerse[]> {
