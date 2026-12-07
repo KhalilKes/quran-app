@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable, map, shareReplay } from 'rxjs';
 import { environment } from '../environments/environment';
 
 export interface Chapter {
@@ -16,6 +16,12 @@ export interface VerseWithAudio {
   audioUrl: string;
 }
 
+export interface UthmaniVerse {
+  chapterId: number;
+  verseNumber: number;
+  text: string;
+}
+
 interface VersesWithAudioResponse {
   verses: Array<{
     verse_number: number;
@@ -24,12 +30,24 @@ interface VersesWithAudioResponse {
   }>;
 }
 
+interface UthmaniAllResponse {
+  verses: Array<{ verse_key: string; text_uthmani: string }>;
+}
+
 @Injectable({ providedIn: 'root' })
 export class BackendService {
   private readonly http = inject(HttpClient);
 
+  private chapters$?: Observable<{ chapters: Chapter[] }>;
+  private allUthmani$?: Observable<UthmaniVerse[]>;
+
   getAllChapters(): Observable<{ chapters: Chapter[] }> {
-    return this.http.get<{ chapters: Chapter[] }>(`${environment.apiQDC}/chapters`);
+    if (!this.chapters$) {
+      this.chapters$ = this.http
+        .get<{ chapters: Chapter[] }>(`${environment.apiQDC}/chapters`)
+        .pipe(shareReplay({ bufferSize: 1, refCount: false }));
+    }
+    return this.chapters$;
   }
 
   getChapterByID(id: number): Observable<{ chapter: Chapter }> {
@@ -52,5 +70,22 @@ export class BackendService {
         })),
       ),
     );
+  }
+
+  getAllUthmani(): Observable<UthmaniVerse[]> {
+    if (!this.allUthmani$) {
+      this.allUthmani$ = this.http
+        .get<UthmaniAllResponse>(`${environment.apiQuran}/quran/verses/uthmani`)
+        .pipe(
+          map(r =>
+            r.verses.map(v => {
+              const [ch, vn] = v.verse_key.split(':');
+              return { chapterId: +ch, verseNumber: +vn, text: v.text_uthmani };
+            }),
+          ),
+          shareReplay({ bufferSize: 1, refCount: false }),
+        );
+    }
+    return this.allUthmani$;
   }
 }

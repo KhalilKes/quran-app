@@ -208,6 +208,93 @@ a {
   background: #3B9B6E;
 }
 
+/* ---- Exam option button ---- */
+
+.option-btn {
+  display: block;
+  width: 100%;
+  background: white;
+  color: #1e293b;
+  border: 2px solid #e2e8f0;
+  box-shadow: 0 3px 0 0 #e2e8f0;
+  padding: 1rem 1rem;
+  border-radius: 1rem;
+  font-family: var(--font-amiri);
+  font-weight: 700;
+  font-size: 1.125rem;
+  line-height: 1.75;
+  text-align: center;
+  overflow-wrap: anywhere;
+  transition: background 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out,
+    box-shadow 80ms ease-out, transform 80ms ease-out;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+}
+.option-btn:not(:disabled):hover {
+  border-color: #3B9B6E;
+}
+.option-btn:not(:disabled):active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 #e2e8f0;
+}
+.option-btn:disabled {
+  cursor: default;
+}
+.option-btn[data-state="correct"] {
+  background: #ecfdf5;
+  border-color: #10b981;
+  box-shadow: 0 3px 0 0 #10b981;
+  color: #065f46;
+}
+.option-btn[data-state="wrong"] {
+  background: #fef2f2;
+  border-color: #ef4444;
+  box-shadow: 0 3px 0 0 #ef4444;
+  color: #991b1b;
+}
+.option-btn[data-state="muted"] {
+  opacity: 0.5;
+}
+
+/* ---- Exam setup count button ---- */
+
+.count-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  background: white;
+  color: #475569;
+  border: 2px solid #e2e8f0;
+  box-shadow: 0 4px 0 0 #e2e8f0;
+  padding: 1rem;
+  border-radius: 1rem;
+  transition: border-color 120ms ease-out, color 120ms ease-out, box-shadow 120ms ease-out,
+    transform 80ms ease-out;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+}
+.count-btn:hover {
+  border-color: #3B9B6E;
+  color: #3B9B6E;
+}
+.count-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 0 #e2e8f0;
+}
+.count-btn--active {
+  border-color: #3B9B6E;
+  color: #3B9B6E;
+  box-shadow: 0 4px 0 0 #3B9B6E;
+  background: #f0faf5;
+}
+.count-btn--active:hover {
+  border-color: #3B9B6E;
+}
+
 /* ---- Slide-up bottom sheet animation ---- */
 
 @keyframes slideup {
