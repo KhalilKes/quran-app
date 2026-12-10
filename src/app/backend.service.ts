@@ -28,6 +28,19 @@ export interface AyahAudio {
   url: string;
 }
 
+export interface Reciter {
+  id: number;
+  name: string;
+}
+
+export interface AyahTafsir {
+  chapterId: number;
+  verseNumber: number;
+  text: string;
+}
+
+export const TAFSIR_MUYASSAR_ID = 16;
+
 interface VersesWithAudioResponse {
   verses: Array<{
     verse_number: number;
@@ -44,6 +57,19 @@ interface AudioFilesResponse {
   audio_files: Array<{ verse_key: string; url: string }>;
 }
 
+interface RecitationsResponse {
+  recitations: Array<{
+    id: number;
+    reciter_name: string;
+    style?: string | null;
+    translated_name?: { name: string };
+  }>;
+}
+
+interface TafsirByAyahResponse {
+  tafsir: { text: string };
+}
+
 @Injectable({ providedIn: 'root' })
 export class BackendService {
   private readonly http = inject(HttpClient);
@@ -51,6 +77,24 @@ export class BackendService {
   private chapters$?: Observable<{ chapters: Chapter[] }>;
   private allUthmani$?: Observable<UthmaniVerse[]>;
   private allAudio$ = new Map<number, Observable<AyahAudio[]>>();
+  private reciters$?: Observable<Reciter[]>;
+
+  getReciters(): Observable<Reciter[]> {
+    if (!this.reciters$) {
+      this.reciters$ = this.http
+        .get<RecitationsResponse>(`${environment.apiQuran}/resources/recitations`)
+        .pipe(
+          map(r =>
+            r.recitations.map(x => ({
+              id: x.id,
+              name: x.style ? `${x.reciter_name} — ${x.style}` : x.reciter_name,
+            })),
+          ),
+          shareReplay({ bufferSize: 1, refCount: false }),
+        );
+    }
+    return this.reciters$;
+  }
 
   getAllChapters(): Observable<{ chapters: Chapter[] }> {
     if (!this.chapters$) {
@@ -105,6 +149,24 @@ export class BackendService {
     return obs;
   }
 
+  getTafsirByAyah(
+    tafsirId: number,
+    chapterId: number,
+    verseNumber: number,
+  ): Observable<AyahTafsir> {
+    return this.http
+      .get<TafsirByAyahResponse>(
+        `${environment.apiQuran}/tafsirs/${tafsirId}/by_ayah/${chapterId}:${verseNumber}`,
+      )
+      .pipe(
+        map(r => ({
+          chapterId,
+          verseNumber,
+          text: stripHtml(r.tafsir.text),
+        })),
+      );
+  }
+
   getAllUthmani(): Observable<UthmaniVerse[]> {
     if (!this.allUthmani$) {
       this.allUthmani$ = this.http
@@ -121,4 +183,17 @@ export class BackendService {
     }
     return this.allUthmani$;
   }
+}
+
+function stripHtml(html: string): string {
+  return html
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
 }

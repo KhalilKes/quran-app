@@ -16,6 +16,17 @@ export class AudioPlayerService {
     this.playAt(0);
   }
 
+  playOne(url: string, markIndex: number): void {
+    this.stop();
+    if (!url) return;
+    const a = new Audio(url);
+    this.audio = a;
+    this._playingIndex.set(markIndex);
+    a.onended = () => this.stop();
+    a.onerror = () => this.stop();
+    void a.play().catch(() => this.stop());
+  }
+
   stop(): void {
     if (this.audio) {
       this.audio.onended = null;

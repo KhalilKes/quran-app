@@ -19,4 +19,9 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./hafiz-quiz/hafiz-quiz.component').then(m => m.HafizQuizComponent),
   },
+  {
+    path: 'tafsir-exam',
+    loadComponent: () =>
+      import('./tafsir-exam/tafsir-exam.component').then(m => m.TafsirExamComponent),
+  },
 ];

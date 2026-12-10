@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   computed,
+  effect,
   inject,
   input,
   linkedSignal,
@@ -11,14 +12,16 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { forkJoin, map, shareReplay, switchMap } from 'rxjs';
-import { BackendService, Chapter, VerseWithAudio } from '../backend.service';
+import { map, shareReplay, switchMap } from 'rxjs';
+import { BackendService, Chapter, Reciter, VerseWithAudio } from '../backend.service';
 import { AudioPlayerService } from '../shared/audio-player.service';
+import { environment } from '../../environments/environment';
 
 type Phase = 'loading' | 'setup' | 'playing';
 type Outcome = 'success' | 'failure';
 
 const AUTO_START_MAX = 10;
+const RECITER_STORAGE_KEY = 'reciterId';
 
 @Component({
   selector: 'app-chapter',
@@ -32,25 +35,23 @@ export class ChapterComponent {
 
   readonly id = input.required<number, string | number>({ transform: numberAttribute });
 
-  private readonly load$ = toObservable(this.id).pipe(
-    switchMap(id =>
-      forkJoin({
-        chapter: this.backend.getChapterByID(id).pipe(map(r => r.chapter)),
-        verses: this.backend.getVersesWithAudio(id),
-      }),
-    ),
+  readonly reciterId = signal(readStoredReciter());
+  readonly reciters = toSignal(this.backend.getReciters(), { initialValue: [] as Reciter[] });
+
+  private readonly loadParams = computed(() => ({ id: this.id(), reciterId: this.reciterId() }));
+
+  private readonly chapter$ = toObservable(this.id).pipe(
+    switchMap(id => this.backend.getChapterByID(id).pipe(map(r => r.chapter))),
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 
-  readonly chapter = toSignal(
-    this.load$.pipe(map((r): Chapter | null => r.chapter)),
-    { initialValue: null },
+  private readonly verses$ = toObservable(this.loadParams).pipe(
+    switchMap(({ id, reciterId }) => this.backend.getVersesWithAudio(id, reciterId)),
+    shareReplay({ bufferSize: 1, refCount: true }),
   );
 
-  readonly allVerses = toSignal(
-    this.load$.pipe(map(r => r.verses)),
-    { initialValue: [] as VerseWithAudio[] },
-  );
+  readonly chapter = toSignal<Chapter | null>(this.chapter$, { initialValue: null });
+  readonly allVerses = toSignal(this.verses$, { initialValue: [] as VerseWithAudio[] });
 
   readonly rangeFrom = signal(1);
   readonly rangeTo = signal(1);
@@ -64,15 +65,17 @@ export class ChapterComponent {
     return all.slice(from - 1, to);
   });
 
-  readonly correctTexts = computed(() => this.selectedVerses().map(v => v.text));
-
-  readonly pool = linkedSignal<VerseWithAudio[], string[]>({
-    source: () => this.selectedVerses(),
-    computation: verses => shuffle(verses.map(v => v.text)),
+  readonly correctTexts = computed(() => this.selectedVerses().map(v => v.text), {
+    equal: arrayEquals,
   });
 
-  readonly answers = linkedSignal<VerseWithAudio[], string[]>({
-    source: () => this.selectedVerses(),
+  readonly pool = linkedSignal<readonly string[], string[]>({
+    source: () => this.correctTexts(),
+    computation: texts => shuffle(texts),
+  });
+
+  readonly answers = linkedSignal<readonly string[], string[]>({
+    source: () => this.correctTexts(),
     computation: () => [],
   });
 
@@ -90,8 +93,21 @@ export class ChapterComponent {
   readonly canUndo = computed(() => this.answers().length > 0);
   readonly needsSetup = computed(() => this.allVerses().length > AUTO_START_MAX);
 
+  private lastResetId = -1;
+
   constructor() {
-    this.load$.pipe(takeUntilDestroyed()).subscribe(({ verses }) => {
+    effect(() => {
+      try {
+        localStorage.setItem(RECITER_STORAGE_KEY, String(this.reciterId()));
+      } catch {
+        // storage unavailable (private mode, quota) — reciter still applies this session
+      }
+    });
+
+    this.verses$.pipe(takeUntilDestroyed()).subscribe(verses => {
+      const cid = this.id();
+      if (cid === this.lastResetId) return;
+      this.lastResetId = cid;
       const total = verses.length;
       this.rangeFrom.set(1);
       this.rangeTo.set(total <= AUTO_START_MAX ? total : AUTO_START_MAX);
@@ -101,6 +117,13 @@ export class ChapterComponent {
     });
 
     inject(DestroyRef).onDestroy(() => this.audio.stop());
+  }
+
+  setReciter(raw: string | number): void {
+    const n = Math.floor(Number(raw));
+    if (!Number.isFinite(n) || n <= 0 || n === this.reciterId()) return;
+    this.audio.stop();
+    this.reciterId.set(n);
   }
 
   presetFirst(count: number): void {
@@ -137,12 +160,20 @@ export class ChapterComponent {
   }
 
   pick(text: string): void {
+    const verse = this.selectedVerses().find(v => v.text === text);
     this.pool.update(p => {
       const i = p.indexOf(text);
       return i < 0 ? p : [...p.slice(0, i), ...p.slice(i + 1)];
     });
     this.answers.update(a => [...a, text]);
+    if (verse) this.audio.playOne(verse.audioUrl, this.answers().length - 1);
   }
+
+  readonly pickAnnouncement = computed(() => {
+    const picked = this.answers().length;
+    const total = this.selectedVerses().length;
+    return picked === 0 ? '' : `تم اختيار ${picked} من ${total}`;
+  });
 
   undo(): void {
     const a = this.answers();
@@ -201,4 +232,14 @@ function arrayEquals(a: readonly string[], b: readonly string[]): boolean {
   if (a.length !== b.length) return false;
   for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
   return true;
+}
+
+function readStoredReciter(): number {
+  try {
+    const raw = localStorage.getItem(RECITER_STORAGE_KEY);
+    const n = raw ? Number(raw) : NaN;
+    return Number.isFinite(n) && n > 0 ? n : environment.defaultReciterId;
+  } catch {
+    return environment.defaultReciterId;
+  }
 }
